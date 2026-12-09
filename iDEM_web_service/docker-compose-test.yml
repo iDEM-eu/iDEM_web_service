@@ -1,0 +1,64 @@
+version: "3.9"
+
+
+services:
+  #api:
+   # build:
+    #  context: .
+     # dockerfile: app/Dockerfile
+    #container_name: text_app_api
+    #ports:
+     # - "8000:8000"
+  api:
+    image: idem_web_service-api:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Database
+      DATABASE_URL: "postgresql+psycopg2://app:password@db:5432/appdb"
+      iDEMNOSIMP: 1
+      iDEMNOCLASS: 1
+
+      # Optional project-specific API keys
+      IDEM_API_KEY: "idem-secret-key"
+      IDEAL_API_KEY: "ideal-secret-key"
+
+      # Use remote microservices instead of local Python packages
+      USE_REMOTE_SERVICES: "true"
+
+      # URLs INSIDE THE DOCKER NETWORK (use service names, not localhost)
+      CLASSIFIER_URL: "http://classifier-service:5000"
+      SIMPLIFIER_URL: "http://simplifier-service:5001"
+      TRANSLATION_URL: "http://translation-service:5002"   # for future translator
+      GUNICORN_CMD_ARGS: "--workers 1 --timeout 300 --bind 0.0.0.0:8000"
+
+#    develop:
+#      watch:
+#        - action: sync
+
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16
+    container_name: idem_web_service_db
+    restart: always
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:
+
+networks:
+  idem_web_service_db:
+    external: True
+
+secrets:
+  hugging_face_token:
+    external: true

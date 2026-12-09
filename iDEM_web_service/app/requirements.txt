@@ -1,0 +1,16 @@
+Flask
+SQLAlchemy
+requests
+psycopg2-binary
+python-dotenv
+alembic
+gunicorn
+numpy==1.26.4
+spacy>=3.0.0
+fastcoref==2.1.6
+transformers==4.35.2
+torch==2.0.1
+
+#git+https://github.com/Nouran-Khallaf/text-classifier.git#egg=text-classifier
+#git+https://github.com/bottsn/text-simplifier.git#egg=text-simplifier
+#git+https://github.com/bottsn/text-translator.git#egg=text-translator

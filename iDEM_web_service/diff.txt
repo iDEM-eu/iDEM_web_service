@@ -1,0 +1,60 @@
+diff --git a/.DS_Store b/.DS_Store
+index 5008ddf..b0d7c08 100644
+Binary files a/.DS_Store and b/.DS_Store differ
+diff --git a/app/routes.py b/app/routes.py
+index 1647e21..b939cba 100644
+--- a/app/routes.py
++++ b/app/routes.py
+@@ -80,7 +80,8 @@ def call_classifier(text: str) -> dict:
+ 
+ 
+ 
+-def call_simplifier(text: str, classification: str | None = None, project: str | None = None) -> dict:
++def call_simplifier(text: str, lang: str | None = None,
++                    classification: str | None = None, project: str | None = None) -> dict:
+     """
+     Call the simplifier microservice over HTTP.
+ 
+@@ -106,8 +107,8 @@ def call_simplifier(text: str, classification: str | None = None, project: str |
+     if not url:
+         raise RuntimeError("SIMPLIFIER_URL is not configured")
+ 
+-    # The simplifier only cares about "text"
+-    payload = {"text": text}
++    # The simplifier  cares about "text", "lang"
++    payload = {"text": text, "lang": lang}
+ 
+     resp = requests.post(
+         f"{url}/simp",      
+@@ -198,7 +199,7 @@ def process_sentences():
+     data = request.get_json() or {}
+     text = data.get("text")
+     target_lang = data.get("target_lang")  # "en"
+-
++    lang = data.get("lang")
+     if not text:
+         return jsonify({"error": "Missing 'text'"}), 400
+ 
+@@ -240,6 +241,7 @@ def process_sentences():
+                     text=preprocessed,
+                     classification=label,
+                     project=project,
++                    lang=lang,
+                 )
+                 simplified = simp_resp.get("simplified_text", preprocessed)
+                 simp_model_version = simp_resp.get("model_version")
+diff --git a/docker-compose.yml b/docker-compose.yml
+index e065422..d903753 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -43,8 +43,8 @@ services:
+       POSTGRES_USER: app
+       POSTGRES_PASSWORD: password
+       POSTGRES_DB: appdb
+-    ports:
+-      - "5432:5432"
++#    ports:
++#      - "5432:5432"
+     volumes:
+       - db_data:/var/lib/postgresql/data
+ 

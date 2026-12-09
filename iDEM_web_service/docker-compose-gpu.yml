@@ -1,0 +1,94 @@
+version: "3.9"
+
+
+services:
+  #api:
+   # build:
+    #  context: .
+     # dockerfile: app/Dockerfile
+    #container_name: text_app_api
+    #ports:
+     # - "8000:8000"
+  api:
+    image: idem_web_service-api:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Database
+      DATABASE_URL: "postgresql+psycopg2://app:password@db:5432/appdb"
+
+      # Optional project-specific API keys
+      IDEM_API_KEY: "idem-secret-key"
+      IDEAL_API_KEY: "ideal-secret-key"
+
+      # Use remote microservices instead of local Python packages
+      USE_REMOTE_SERVICES: "true"
+
+      # URLs INSIDE THE DOCKER NETWORK (use service names, not localhost)
+      CLASSIFIER_URL: "http://classifier-service:5000"
+      SIMPLIFIER_URL: "http://simplifier-service:5001"
+      TRANSLATION_URL: "http://translation-service:5002"   # for future translator
+      GUNICORN_CMD_ARGS: "--workers 1 --timeout 300 --bind 0.0.0.0:8000"
+
+    depends_on:
+      - db
+      - classifier-service
+      - simplifier-service
+
+  db:
+    image: postgres:16
+    container_name: idem_web_service_db
+    restart: always
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  classifier-service:
+  
+    image: text-classifier:latest
+    #build:
+     # context: ../text-classifier      # repo root for classifier
+      #dockerfile: service/Dockerfile   # Dockerfile inside service/
+    #container_name: classifier-service
+    ports:
+      - "7100:5000"
+
+  simplifier-service:
+    image: text-simplifier:latest
+    #build:
+     # context: ../text-simplifier      # repo root for simplifier
+      #dockerfile: service/Dockerfile   # Dockerfile inside service/
+    #container_name: simplifier-service
+    ports:
+      - "7101:5001"
+    secrets:
+      - source: hugging_face_token
+        target: hugging_face_token
+    deploy:
+      resources:
+        reservations:
+          generic_resources:
+            - discrete_resource_spec:
+                kind: "NVIDIA-GPU"
+                value: 1
+  # Uncomment this the translator service ready
+  # translation-service:
+  #   build:
+  #     context: ../text-translator
+  #     dockerfile: service/Dockerfile
+  #   container_name: translation-service
+  #   ports:
+  #     - "5002:5002"
+
+volumes:
+  db_data:
+
+
+secrets:
+  hugging_face_token:
+    external: true
